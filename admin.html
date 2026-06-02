@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Royal Grand Hotel</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #dbeafe;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.06);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* === HEADER === */
+        .header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1e40af 100%);
+            color: #fff;
+            padding: 28px 24px 22px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(37,99,235,0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 80%, rgba(99,102,241,0.1) 0%, transparent 40%);
+            animation: headerGlow 8s ease-in-out infinite alternate;
+        }
+        @keyframes headerGlow {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-2%, -1%); }
+        }
+        .header h1 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+            font-size: clamp(1.6rem, 4vw, 2.2rem);
+            position: relative;
+            letter-spacing: 1px;
+        }
+        .header p {
+            font-size: 0.85rem;
+            opacity: 0.7;
+            margin-top: 4px;
+            font-weight: 300;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            position: relative;
+        }
+
+        /* === TABS === */
+        .tabs {
+            display: flex;
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 0 16px;
+            overflow-x: auto;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+        .tab-btn {
+            padding: 14px 20px;
+            border: none;
+            background: none;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            position: relative;
+            white-space: nowrap;
+            transition: color 0.2s;
+        }
+        .tab-btn:hover { color: var(--primary); }
+        .tab-btn.active { color: var(--primary); font-weight: 600; }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 12px;
+            right: 12px;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 3px 3px 0 0;
+            animation: tabSlide 0.25s ease-out;
+        }
+        @keyframes tabSlide {
+            from { transform: scaleX(0); }
+            to { transform: scaleX(1); }
+        }
+        .tab-btn i { margin-right: 6px; }
+
+        /* === CONTAINER === */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 16px 60px;
+        }
+        .tab-content { display: none; animation: fadeUp 0.3s ease-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* === SECTION GRID === */
+        .section-grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text);
+        }
+
+        /* === CARDS === */
+        .form-card, .list-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+        }
+        .form-card h2, .list-card h2 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-card h2 i, .list-card h2 i {
+            color: var(--primary);
+            font-size: 0.9rem;
+        }
+
+        /* === FORMS === */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.92rem;
+            color: var(--text);
+            background: var(--bg);
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+        .input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+        }
+        .input::placeholder { color: #94a3b8; }
+
+        /* === BUTTONS === */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 18px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            line-height: 1.4;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            width: 100%;
+        }
+        .btn-primary:hover { background: var(--primary-dark); box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-outline {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1.5px solid var(--border);
+        }
+        .btn-outline:hover { border-color: var(--text-muted); color: var(--text); }
+        .btn-sm { padding: 6px 12px; font-size: 0.78rem; }
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+
+        /* === TABLE LIST ITEMS === */
+        .list-items { display: flex; flex-direction: column; gap: 8px; }
+        .list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .list-item:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+        .list-item-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .list-item-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .list-item-actions { display: flex; gap: 6px; }
+
+        /* === MENU GRID === */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .menu-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            transition: all 0.2s;
+        }
+        .menu-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+        .menu-card-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+        .menu-card-price { color: var(--primary); font-weight: 700; font-size: 0.95rem; }
+        .menu-card-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+        /* === ORDERS GRID === */
+        .orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+        .order-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            transition: box-shadow 0.2s;
+        }
+        .order-card:hover { box-shadow: var(--shadow-lg); }
+        .order-card-header {
+            padding: 16px 20px;
+            background: linear-gradient(135deg, #0f172a, #1e3a5f);
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .order-card-header h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .order-card-body { padding: 16px 20px; }
+        .order-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            gap: 10px;
+        }
+        .order-item:last-child { border-bottom: none; }
+        .order-item-info { flex: 1; min-width: 0; }
+        .order-item-name { font-weight: 600; font-size: 0.88rem; }
+        .order-item-qty { font-size: 0.8rem; color: var(--text-muted); }
+        .order-item-status { flex-shrink: 0; }
+        .order-card-footer {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+        }
+        .order-card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+        /* === BILL TABLE === */
+        .bill-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 0.82rem;
+        }
+        .bill-table th {
+            text-align: left;
+            padding: 8px 10px;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .bill-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        .bill-table tr:last-child td { border-bottom: none; }
+        .bill-total-row td {
+            font-weight: 700;
+            font-size: 0.95rem;
+            border-top: 2px solid var(--text);
+            border-bottom: none;
+            padding-top: 10px;
+        }
+
+        /* === BADGES === */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .badge-pending { background: var(--warning-light); color: #92400e; }
+        .badge-served { background: var(--success-light); color: #166534; }
+        .badge-completed { background: var(--primary-light); color: var(--primary-dark); }
+        .badge-pending i { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        /* === MODAL === */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: modalFadeIn 0.2s ease-out;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .modal {
+            background: var(--card);
+            border-radius: var(--radius);
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            animation: modalSlide 0.25s ease-out;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        @keyframes modalSlide {
+            from { transform: translateY(20px) scale(0.97); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+        }
+        .modal-header h3 { font-size: 1rem; font-weight: 700; }
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: var(--bg);
+            border-radius: 8px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+        .modal-close:hover { background: var(--danger-light); color: var(--danger); }
+        .modal-body { padding: 22px; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+        .modal-actions .btn { flex: 1; }
+
+        /* === TOAST === */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 12px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #fff;
+            box-shadow: var(--shadow-lg);
+            animation: toastIn 0.3s ease-out;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 250px;
+        }
+        .toast-success { background: var(--success); }
+        .toast-error { background: var(--danger); }
+        .toast-info { background: var(--primary); }
+        @keyframes toastIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes toastOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
+        /* === EMPTY STATE === */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state i {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+        .empty-state p { font-size: 0.9rem; }
+
+        /* === HISTORY TABLE === */
+        .history-list { display: flex; flex-direction: column; gap: 12px; }
+        .history-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .history-info h4 { font-weight: 600; font-size: 0.92rem; }
+        .history-info p { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+        .history-amount { font-weight: 700; font-size: 1.1rem; color: var(--primary); }
+
+        /* === GRAND TOTAL === */
+        .grand-total {
+            text-align: right;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-top: 8px;
+        }
+        .grand-total span { color: var(--primary); font-size: 1.3rem; }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 768px) {
+            .section-grid {
+                grid-template-columns: 1fr;
+            }
+            .orders-grid {
+                grid-template-columns: 1fr;
+            }
+            .tab-btn {
+                padding: 12px 14px;
+                font-size: 0.82rem;
+            }
+            .container { padding: 16px 12px 40px; }
+        }
+
+        /* === SCROLLBAR === */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <h1>Royal Grand Hotel</h1>
+        <p>Admin Control Panel</p>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs">
+        <button class="tab-btn active" data-tab="tables"><i class="fas fa-chair"></i> Tables</button>
+        <button class="tab-btn" data-tab="menu"><i class="fas fa-utensils"></i> Menu</button>
+        <button class="tab-btn" data-tab="orders"><i class="fas fa-bell-concierge"></i> Live Orders</button>
+        <button class="tab-btn" data-tab="history"><i class="fas fa-clock-rotate-left"></i> History</button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container">
+
+        <!-- ===== TABLES SECTION ===== -->
+        <section id="tables" class="tab-content active">
+            <div class="section-grid">
+                <div class="form-card">
+                    <h2><i class="fas fa-plus-circle"></i> Create Table</h2>
+                    <form id="tableForm">
+                        <div class="form-group">
+                            <label>Table Name</label>
+                            <input type="text" class="input" id="tableNameInput" placeholder="e.g. Table 1" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Create Table
+                        </button>
+                    </form>
+                </div>
+                <div class="list-card">
+                    <h2><i class="fas fa-list"></i> All Tables</h2>
+                    <div id="tablesList" class="list-items"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== MENU SECTION ===== -->
+        <section id="menu" class="tab-content">
+            <div class="section-grid">
+                <div class="form-card">
+                    <h2><i class="fas fa-burger"></i> Add Menu Item</h2>
+                    <form id="menuForm">
+                        <div class="form-group">
+                            <label>Food Name</label>
+                            <input type="text" class="input" id="foodNameInput" placeholder="e.g. Chicken Biryani" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Price (₹)</label>
+                            <input type="number" class="input" id="foodPriceInput" placeholder="e.g. 250" min="1" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add Menu Item
+                        </button>
+                    </form>
+                </div>
+                <div class="list-card">
+                    <h2><i class="fas fa-book-open"></i> Menu Items</h2>
+                    <div id="menuList" class="menu-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== LIVE ORDERS SECTION ===== -->
+        <section id="orders" class="tab-content">
+            <h2 class="section-title">Live Orders</h2>
+            <div id="liveOrders" class="orders-grid"></div>
+        </section>
+
+        <!-- ===== HISTORY SECTION ===== -->
+        <section id="history" class="tab-content">
+            <h2 class="section-title">Order History</h2>
+            <div id="orderHistory" class="history-list"></div>
+        </section>
+
+    </main>
+
+    <!-- Modal -->
+    <div id="modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle"></h3>
+                <button class="modal-close" id="modalCloseBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Firebase & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getDatabase, ref, push, set, update, remove, onValue, get
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+        // Firebase 初始化
+        const firebaseConfig = {
+            apiKey: "AIzaSyDSYRuGqr3nvTVtIpN6x0hiVh-rBOsMMuo",
+            authDomain: "test-85570.firebaseapp.com",
+            projectId: "test-85570",
+            storageBucket: "test-85570.firebasestorage.app",
+            messagingSenderId: "466041271627",
+            appId: "1:466041271627:web:b89f02b3f498031a2aa4ce",
+            measurementId: "G-ZGBXT0SXMN"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // ========================================
+        // 数据缓存
+        // ========================================
+        let tablesData = {};
+        let menusData = {};
+        let ordersData = {};
+
+        // ========================================
+        // 工具函数
+        // ========================================
+        function formatCurrency(amount) {
+            return '₹' + Number(amount).toLocaleString('en-IN');
+        }
+
+        function formatDate(timestamp) {
+            if (!timestamp) return 'N/A';
+            return new Date(timestamp).toLocaleString('en-IN', {
+                dateStyle: 'medium',
+                timeStyle: 'short'
+            });
+        }
+
+        // Toast 通知
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+            toast.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'toastOut 0.3s ease-in forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // 模态框
+        function showModal(title, bodyHTML) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = bodyHTML;
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeModal();
+        });
+
+        // ========================================
+        // Tab 切换
+        // ========================================
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        // ========================================
+        // TABLE MANAGEMENT (CRUD)
+        // ========================================
+
+        // 创建 Table
+        document.getElementById('tableForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('tableNameInput').value.trim();
+            if (!name) return;
+
+            const tableRef = push(ref(db, 'tables'));
+            set(tableRef, { name: name, status: 'active' }).then(() => {
+                document.getElementById('tableNameInput').value = '';
+                showToast(`Table "${name}" created successfully`);
+            }).catch(err => showToast('Error: ' + err.message, 'error'));
+        });
+
+        // 编辑 Table（通过模态框）
+        function editTable(tableId) {
+            const currentName = tablesData[tableId]?.name || '';
+            showModal('Edit Table', `
+                <div class="form-group">
+                    <label>Table Name</label>
+                    <input type="text" class="input" id="editTableName" value="${currentName}">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-outline" id="editTableCancel">Cancel</button>
+                    <button class="btn btn-primary" id="editTableSave" style="width:auto">Update</button>
+                </div>
+            `);
+            document.getElementById('editTableCancel').addEventListener('click', closeModal);
+            document.getElementById('editTableSave').addEventListener('click', () => {
+                const newName = document.getElementById('editTableName').value.trim();
+                if (!newName) { showToast('Name cannot be empty', 'error'); return; }
+                update(ref(db, `tables/${tableId}`), { name: newName }).then(() => {
+                    closeModal();
+                    showToast('Table updated successfully');
+                }).catch(err => showToast('Error: ' + err.message, 'error'));
+            });
+        }
+
+        // 删除 Table（确认模态框）
+        function deleteTable(tableId) {
+            const name = tablesData[tableId]?.name || 'this table';
+            showModal('Delete Table', `
+                <p style="margin-bottom:4px;font-weight:600;">Are you sure you want to delete "${name}"?</p>
+                <p style="font-size:0.83rem;color:var(--text-muted);">This action cannot be undone. Active orders for this table will remain.</p>
+                <div class="modal-actions">
+                    <button class="btn btn-outline" id="delTableCancel">Cancel</button>
+                    <button class="btn btn-danger" id="delTableConfirm" style="width:auto">Delete</button>
+                </div>
+            `);
+            document.getElementById('delTableCancel').addEventListener('click', closeModal);
+            document.getElementById('delTableConfirm').addEventListener('click', () => {
+                remove(ref(db, `tables/${tableId}`)).then(() => {
+                    closeModal();
+                    showToast(`Table "${name}" deleted`);
+                }).catch(err => showToast('Error: ' + err.message, 'error'));
+            });
+        }
+
+        // 渲染 Table 列表
+        function renderTables() {
+            const container = document.getElementById('tablesList');
+            const entries = Object.entries(tablesData);
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="empty-state"><i class="fas fa-chair"></i><p>No tables created yet</p></div>`;
+                return;
+            }
+            container.innerHTML = entries.map(([id, table]) => `
+                <div class="list-item">
+                    <div>
+                        <div class="list-item-name">${table.name}</div>
+                        <div class="list-item-meta"><i class="fas fa-circle" style="color:var(--success);font-size:0.5rem;vertical-align:middle;margin-right:4px;"></i>Active</div>
+                    </div>
+                    <div class="list-item-actions">
+                        <button class="btn btn-outline btn-icon" title="Edit" data-edit-table="${id}"><i class="fas fa-pen"></i></button>
+                        <button class="btn btn-danger btn-icon" title="Delete" data-del-table="${id}"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+
+            // 事件委托
+            container.querySelectorAll('[data-edit-table]').forEach(btn => {
+                btn.addEventListener('click', () => editTable(btn.dataset.editTable));
+            });
+            container.querySelectorAll('[data-del-table]').forEach(btn => {
+                btn.addEventListener('click', () => deleteTable(btn.dataset.delTable));
+            });
+        }
+
+        // ========================================
+        // MENU MANAGEMENT (CRUD)
+        // ========================================
+
+        // 添加 Menu Item
+        document.getElementById('menuForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('foodNameInput').value.trim();
+            const price = parseFloat(document.getElementById('foodPriceInput').value);
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('Please enter valid name and price', 'error');
+                return;
+            }
+
+            const menuRef = push(ref(db, 'menus'));
+            set(menuRef, { name: name, price: price }).then(() => {
+                document.getElementById('foodNameInput').value = '';
+                document.getElementById('foodPriceInput').value = '';
+                showToast(`"${name}" added to menu`);
+            }).catch(err => showToast('Error: ' + err.message, 'error'));
+        });
+
+        // 编辑 Menu Item
+        function editMenuItem(menuId) {
+            const item = menusData[menuId];
+            if (!item) return;
+            showModal('Edit Menu Item', `
+                <div class="form-group">
+                    <label>Food Name</label>
+                    <input type="text" class="input" id="editMenuName" value="${item.name}">
+                </div>
+                <div class="form-group">
+                    <label>Price (₹)</label>
+                    <input type="number" class="input" id="editMenuPrice" value="${item.price}" min="1">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-outline" id="editMenuCancel">Cancel</button>
+                    <button class="btn btn-primary" id="editMenuSave" style="width:auto">Update</button>
+                </div>
+            `);
+            document.getElementById('editMenuCancel').addEventListener('click', closeModal);
+            document.getElementById('editMenuSave').addEventListener('click', () => {
+                const newName = document.getElementById('editMenuName').value.trim();
+                const newPrice = parseFloat(document.getElementById('editMenuPrice').value);
+                if (!newName || isNaN(newPrice) || newPrice <= 0) {
+                    showToast('Please enter valid data', 'error');
+                    return;
+                }
+                update(ref(db, `menus/${menuId}`), { name: newName, price: newPrice }).then(() => {
+                    closeModal();
+                    showToast('Menu item updated');
+                }).catch(err => showToast('Error: ' + err.message, 'error'));
+            });
+        }
+
+        // 删除 Menu Item
+        function deleteMenuItem(menuId) {
+            const name = menusData[menuId]?.name || 'this item';
+            showModal('Delete Menu Item', `
+                <p style="margin-bottom:4px;font-weight:600;">Are you sure you want to delete "${name}"?</p>
+                <p style="font-size:0.83rem;color:var(--text-muted);">Existing orders containing this item will not be affected.</p>
+                <div class="modal-actions">
+                    <button class="btn btn-outline" id="delMenuCancel">Cancel</button>
+                    <button class="btn btn-danger" id="delMenuConfirm" style="width:auto">Delete</button>
+                </div>
+            `);
+            document.getElementById('delMenuCancel').addEventListener('click', closeModal);
+            document.getElementById('delMenuConfirm').addEventListener('click', () => {
+                remove(ref(db, `menus/${menuId}`)).then(() => {
+                    closeModal();
+                    showToast(`"${name}" removed from menu`);
+                }).catch(err => showToast('Error: ' + err.message, 'error'));
+            });
+        }
+
+        // 渲染 Menu 列表
+        function renderMenu() {
+            const container = document.getElementById('menuList');
+            const entries = Object.entries(menusData);
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-utensils"></i><p>No menu items added yet</p></div>`;
+                return;
+            }
+            container.innerHTML = entries.map(([id, item]) => `
+                <div class="menu-card">
+                    <div class="menu-card-name">${item.name}</div>
+                    <div class="menu-card-price">${formatCurrency(item.price)}</div>
+                    <div class="menu-card-actions">
+                        <button class="btn btn-outline btn-sm" data-edit-menu="${id}"><i class="fas fa-pen"></i> Edit</button>
+                        <button class="btn btn-danger btn-sm" data-del-menu="${id}"><i class="fas fa-trash"></i> Delete</button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('[data-edit-menu]').forEach(btn => {
+                btn.addEventListener('click', () => editMenuItem(btn.dataset.editMenu));
+            });
+            container.querySelectorAll('[data-del-menu]').forEach(btn => {
+                btn.addEventListener('click', () => deleteMenuItem(btn.dataset.delMenu));
+            });
+        }
+
+        // ========================================
+        // LIVE ORDERS
+        // ========================================
+
+        // 计算订单账单
+        function calculateBill(order) {
+            let total = 0;
+            const items = [];
+            if (order.items) {
+                Object.entries(order.items).forEach(([itemId, item]) => {
+                    const lineTotal = item.price * item.qty;
+                    total += lineTotal;
+                    items.push({ id: itemId, name: item.name, price: item.price, qty: item.qty, served: item.served, total: lineTotal });
+                });
+            }
+            return { items, total };
+        }
+
+        // 渲染实时订单
+        function renderLiveOrders() {
+            const container = document.getElementById('liveOrders');
+            // 只显示 pending 状态的订单
+            const pendingOrders = Object.entries(ordersData).filter(
+                ([id, order]) => order.status === 'pending'
+            );
+
+            if (pendingOrders.length === 0) {
+                container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-bell-concierge"></i><p>No active orders right now</p></div>`;
+                return;
+            }
+
+            container.innerHTML = pendingOrders.map(([orderId, order]) => {
+                const bill = calculateBill(order);
+                const servedCount = bill.items.filter(i => i.served).length;
+                const totalCount = bill.items.length;
+
+                return `
+                <div class="order-card" data-order="${orderId}">
+                    <div class="order-card-header">
+                        <h3><i class="fas fa-chair" style="margin-right:8px;opacity:0.7;"></i>${order.tableName || 'Unknown Table'}</h3>
+                        <span class="badge badge-pending"><i class="fas fa-clock"></i> Pending</span>
+                    </div>
+                    <div class="order-card-body">
+                        <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;">
+                            <i class="fas fa-calendar"></i> ${formatDate(order.createdAt)}
+                            &nbsp;&middot;&nbsp; ${servedCount}/${totalCount} served
+                        </p>
+                        ${bill.items.map(item => `
+                            <div class="order-item">
+                                <div class="order-item-info">
+                                    <div class="order-item-name">${item.name}</div>
+                                    <div class="order-item-qty">Qty: ${item.qty} &times; ${formatCurrency(item.price)} = ${formatCurrency(item.total)}</div>
+                                </div>
+                                <div class="order-item-status">
+                                    ${item.served
+                                        ? '<span class="badge badge-served"><i class="fas fa-check"></i> Served</span>'
+                                        : `<button class="btn btn-success btn-sm" data-serve="${orderId}" data-item="${item.id}"><i class="fas fa-check"></i> Mark Served</button>`
+                                    }
+                                </div>
+                            </div>
+                        `).join('')}
+
+                        <!-- 账单预览 -->
+                        <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);">
+                            <table class="bill-table">
+                                <thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Total</th></tr></thead>
+                                <tbody>
+                                    ${bill.items.map(item => `
+                                        <tr><td>${item.name}</td><td style="text-align:center">${item.qty}</td><td style="text-align:right">${formatCurrency(item.total)}</td></tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                            <div class="grand-total">Grand Total: <span>${formatCurrency(bill.total)}</span></div>
+                        </div>
+                    </div>
+                    <div class="order-card-footer">
+                        <div class="order-card-actions">
+                            <button class="btn btn-success btn-sm" data-complete="${orderId}"><i class="fas fa-circle-check"></i> Complete Order</button>
+                            <button class="btn btn-primary btn-sm" data-pdf="${orderId}"><i class="fas fa-file-pdf"></i> Download Bill PDF</button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            // 事件绑定：标记已服务
+            container.querySelectorAll('[data-serve]').forEach(btn => {
+                btn.addEventListener('click', () => markServed(btn.dataset.serve, btn.dataset.item));
+            });
+            // 事件绑定：完成订单
+            container.querySelectorAll('[data-complete]').forEach(btn => {
+                btn.addEventListener('click', () => completeOrder(btn.dataset.complete));
+            });
+            // 事件绑定：下载 PDF
+            container.querySelectorAll('[data-pdf]').forEach(btn => {
+                btn.addEventListener('click', () => generatePDF(btn.dataset.pdf));
+            });
+        }
+
+        // 标记单个菜品为已服务
+        function markServed(orderId, itemId) {
+            update(ref(db, `orders/${orderId}/items/${itemId}`), { served: true })
+                .then(() => showToast('Item marked as served'))
+                .catch(err => showToast('Error: ' + err.message, 'error'));
+        }
+
+        // 完成整个订单
+        function completeOrder(orderId) {
+            const order = ordersData[orderId];
+            const tableName = order?.tableName || 'Unknown';
+            showModal('Complete Order', `
+                <p style="margin-bottom:4px;font-weight:600;">Mark order for "${tableName}" as completed?</p>
+                <p style="font-size:0.83rem;color:var(--text-muted);">The customer will see their final bill.</p>
+                <div class="modal-actions">
+                    <button class="btn btn-outline" id="completeCancel">Cancel</button>
+                    <button class="btn btn-success" id="completeConfirm" style="width:auto">Complete Order</button>
+                </div>
+            `);
+            document.getElementById('completeCancel').addEventListener('click', closeModal);
+            document.getElementById('completeConfirm').addEventListener('click', () => {
+                update(ref(db, `orders/${orderId}`), { status: 'completed' })
+                    .then(() => {
+                        closeModal();
+                        showToast(`Order for "${tableName}" completed`);
+                    })
+                    .catch(err => showToast('Error: ' + err.message, 'error'));
+            });
+        }
+
+        // ========================================
+        // PDF 账单生成
+        // ========================================
+        function generatePDF(orderId) {
+            const order = ordersData[orderId];
+            if (!order) { showToast('Order not found', 'error'); return; }
+
+            const bill = calculateBill(order);
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // 酒店名称
+            doc.setFontSize(24);
+            doc.setFont('helvetica', 'bold');
+            doc.text('ROYAL GRAND HOTEL', 105, 22, { align: 'center' });
+
+            // 副标题
+            doc.setFontSize(11);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(100, 100, 100);
+            doc.text('Restaurant & Dining', 105, 29, { align: 'center' });
+
+            // 分隔线
+            doc.setDrawColor(37, 99, 235);
+            doc.setLineWidth(0.8);
+            doc.line(20, 34, 190, 34);
+
+            // 订单信息
+            doc.setTextColor(30, 30, 30);
+            doc.setFontSize(11);
+            doc.text(`Table: ${order.tableName || 'N/A'}`, 20, 44);
+            doc.text(`Date: ${formatDate(order.createdAt)}`, 20, 51);
+            doc.text(`Order ID: ${orderId.substring(0, 12)}...`, 120, 44);
+            doc.text(`Status: ${order.status === 'completed' ? 'Completed' : 'Pending'}`, 120, 51);
+
+            // 菜品表格
+            doc.autoTable({
+                startY: 60,
+                head: [['#', 'Item', 'Qty', 'Price', 'Total']],
+                body: bill.items.map((item, i) => [
+                    i + 1,
+                    item.name,
+                    item.qty,
+                    'Rs. ' + item.price,
+                    'Rs. ' + item.total
+                ]),
+                foot: [['', '', '', 'Grand Total', 'Rs. ' + bill.total]],
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [37, 99, 235],
+                    textColor: 255,
+                    fontStyle: 'bold',
+                    fontSize: 10
+                },
+                footStyles: {
+                    fillColor: [37, 99, 235],
+                    textColor: 255,
+                    fontStyle: 'bold',
+                    fontSize: 10
+                },
+                styles: { fontSize: 9, cellPadding: 5 },
+                columnStyles: {
+                    0: { halign: 'center', cellWidth: 12 },
+                    2: { halign: 'center' },
+                    3: { halign: 'right' },
+                    4: { halign: 'right' }
+                }
+            });
+
+            // 感谢语
+            const finalY = doc.lastAutoTable.finalY + 15;
+            doc.setFontSize(10);
+            doc.setTextColor(100, 100, 100);
+            doc.text('Thank you for dining with us!', 105, finalY, { align: 'center' });
+            doc.setFontSize(8);
+            doc.text('Visit Again - Royal Grand Hotel', 105, finalY + 6, { align: 'center' });
+
+            // 下载
+            doc.save(`Bill_${order.tableName || 'Order'}_${Date.now()}.pdf`);
+            showToast('Bill PDF downloaded');
+        }
+
+        // ========================================
+        // ORDER HISTORY
+        // ========================================
+        function renderHistory() {
+            const container = document.getElementById('orderHistory');
+            const completedOrders = Object.entries(ordersData).filter(
+                ([id, order]) => order.status === 'completed'
+            ).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+            if (completedOrders.length === 0) {
+                container.innerHTML = `<div class="empty-state"><i class="fas fa-clock-rotate-left"></i><p>No completed orders yet</p></div>`;
+                return;
+            }
+
+            container.innerHTML = completedOrders.map(([orderId, order]) => {
+                const bill = calculateBill(order);
+                return `
+                <div class="history-item">
+                    <div class="history-info">
+                        <h4><i class="fas fa-chair" style="color:var(--primary);margin-right:6px;"></i>${order.tableName || 'Unknown Table'}</h4>
+                        <p><i class="fas fa-calendar"></i> ${formatDate(order.createdAt)} &nbsp;&middot;&nbsp; ${bill.items.length} item(s)</p>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <div class="history-amount">${formatCurrency(bill.total)}</div>
+                        <span class="badge badge-completed"><i class="fas fa-check"></i> Completed</span>
+                        <button class="btn btn-primary btn-sm" data-hist-pdf="${orderId}"><i class="fas fa-file-pdf"></i> PDF</button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-hist-pdf]').forEach(btn => {
+                btn.addEventListener('click', () => generatePDF(btn.dataset.histPdf));
+            });
+        }
+
+        // ========================================
+        // FIREBASE 实时监听
+        // ========================================
+
+        // 监听 Tables
+        onValue(ref(db, 'tables'), (snapshot) => {
+            tablesData = snapshot.val() || {};
+            renderTables();
+        });
+
+        // 监听 Menus
+        onValue(ref(db, 'menus'), (snapshot) => {
+            menusData = snapshot.val() || {};
+            renderMenu();
+        });
+
+        // 监听 Orders
+        onValue(ref(db, 'orders'), (snapshot) => {
+            ordersData = snapshot.val() || {};
+            renderLiveOrders();
+            renderHistory();
+        });
+
+    </script>
+</body>
+</html>
